@@ -86,6 +86,8 @@ h1{font-size:30px;line-height:1.12;letter-spacing:-.025em;margin:14px 0 6px}
 .seg .opt{margin:0;padding:14px;display:block}
 .seg .opt b{display:block;font-size:16px}
 .seg .opt small{display:block;color:var(--mut);font-size:13px}
+.carq{font-weight:600;margin:4px 0 8px 4px;font-size:14px}
+.carq.need{color:#c62828}
 .tog{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:16px;box-shadow:var(--sh);padding:16px;width:100%;text-align:left}
 .tog .tx{flex:1}
 .tog .tx b{display:block;font-size:16px}
@@ -153,6 +155,9 @@ h1{font-size:30px;line-height:1.12;letter-spacing:-.025em;margin:14px 0 6px}
  <section class="step" data-s="2">
   <h1>Choose your program.</h1>
   <p class="lead" id="proglead"></p>
+  <p class="carq" id="carq">Whose car will you use?</p>
+  <div class="seg" id="car"></div>
+  <div style="height:18px"></div>
   <div id="pks"></div>
   <p class="fine" style="text-align:left;margin-top:6px">Not sure? Refreshers are great if you already drive a little. Beginners usually choose the longest course.</p>
  </section>
@@ -174,8 +179,6 @@ h1{font-size:30px;line-height:1.12;letter-spacing:-.025em;margin:14px 0 6px}
   <div class="f" id="f-addr"><label for="addr">Pickup address</label><input id="addr" autocomplete="street-address" placeholder="House no., street, barangay" enterkeyhint="done"></div>
   <p style="font-weight:600;margin:20px 0 8px 4px;font-size:14px">Is the pickup point along the highway or a main road?</p>
   <div class="seg" id="road"></div>
-  <div style="height:14px"></div>
-  <button class="tog" id="veh"><span class="tx"><b>I need a training vehicle</b><small id="vehsub"></small></span><span class="sw"></span></button>
  </section>
  <!-- 5 review -->
  <section class="step" data-s="5">
@@ -402,7 +405,7 @@ const hrs=p=>{const f=t=>{const[h,m]=t.split(':').map(Number);return h+m/60};ret
 const today=key(new Date()),bk=new Set(CFG.booked),T0=Date.now();
 const fromFB=/FBAN|FBAV|FB_IAB|Instagram/i.test(navigator.userAgent)||/facebook\.com|fb\.me/i.test(document.referrer)||new URLSearchParams(location.search).has('fb');
 
-const S={step:0,lic:null,loc:null,pi:null,date:null,name:'',phone:'',addr:'',road:null,veh:false};
+const S={step:0,lic:null,loc:null,pi:null,date:null,name:'',phone:'',addr:'',road:null,veh:null};
 try{const d=JSON.parse(localStorage.getItem('wd_draft')||'null');if(d){S.name=d.name||'';S.phone=d.phone||'';S.addr=d.addr||''}}catch(e){}
 const saveDraft=()=>{try{localStorage.setItem('wd_draft',JSON.stringify({name:S.name,phone:S.phone,addr:S.addr}))}catch(e){}};
 
@@ -441,8 +444,12 @@ function rLocs(){
  h+=`<button class="row" data-i="far" style="color:var(--mut)"><span>My area isn’t listed</span><small>›</small></button>`;
  $('#locs').innerHTML=h;
 }
+let needCar=false;
 function rPks(){
- const r=area(),ps=pkgs();
+ const r=area(),ps=pkgs(),vr=vehRate();
+ $('#carq').textContent=needCar&&S.veh==null?'Choose one first: whose car will you use?':'Whose car will you use?';
+ $('#carq').classList.toggle('need',needCar&&S.veh==null);
+ $('#car').innerHTML=[['own','Own car','Your car · no extra fee'],['ours','Our training car','+'+money(vr)+(vr===VEH?'/day':'/session')+' · book ahead']].map(([v,t,d])=>`<button class="opt${S.veh!=null&&S.veh===(v==='ours')?' on':''}" data-v="${v}"><b>${t}</b><small>${d}</small></button>`).join('');
  $('#proglead').textContent=town()+' rates. 8 AM start, at your pickup point.';
  const best=ps.length>2?2:ps.length-1;
  $('#pks').innerHTML=ps.map((p,i)=>`<button class="opt${S.pi===i?' on':''}" data-i="${i}"><span class="tx"><b>${p.name}${i===best?'<span class="badge">Popular</span>':''}</b><small>${p.days>1?p.days+' days · ':''}${t12(p.st)} – ${t12(p.et)}${p.days>1?' daily':''} · ${p.tag}</small></span><span class="pr">${money(p.price)}${p.days>1?`<small>${money(Math.round(p.price/p.days))}/day</small>`:''}</span></button>`).join('');
@@ -463,13 +470,11 @@ function rCal(){
 function rDetails(){
  $('#name').value=S.name;$('#phone').value=S.phone;$('#addr').value=S.addr;
  $('#road').innerHTML=[['main','Yes','Highway or main road'],['interior','No','Interior · +'+money(ROAD_FEE)+'/session']].map(([v,t,s])=>`<button class="opt${S.road===v?' on':''}" data-v="${v}"><b>${t}</b><small>${s}</small></button>`).join('');
- $('#veh').classList.toggle('on',S.veh);
- $('#vehsub').textContent='+'+money(vehRate())+' per session · advance booking required';
 }
 function rReview(){
  const c=calc(),p=c.p;
  $('#sum1').innerHTML=[
-  ['Program',p.name,2],['Date',range()+'<br><span style="font-weight:400;color:var(--mut)">'+t12(p.st)+' – '+t12(p.et)+(p.days>1?' daily':'')+'</span>',3],
+  ['Program',p.name,2],['Car',S.veh?'Our training car':'Own car',2],['Date',range()+'<br><span style="font-weight:400;color:var(--mut)">'+t12(p.st)+' – '+t12(p.et)+(p.days>1?' daily':'')+'</span>',3],
   ['Location',esc(town()),1],['Pickup',esc(S.addr),4],['Name',esc(S.name),4],['Mobile',esc(S.phone),4]
  ].map(([k,v,s])=>`<div class="r"><span>${k}</span><b>${v}<button class="ed" data-go="${s}">Edit</button></b></div>`).join('');
  $('#sum2').innerHTML=`<div class="r"><span>${p.name}</span><b>${money(p.price)}</b></div>`+
@@ -481,7 +486,7 @@ function rReview(){
 
 // ---------- flow ----------
 const TOTAL=5;
-const valid=s=>s===0?!!S.lic&&S.lic!=='none':s===1?S.loc!=null:s===2?S.pi!=null:s===3?!!S.date:true;
+const valid=s=>s===0?!!S.lic&&S.lic!=='none':s===1?S.loc!=null:s===2?S.pi!=null&&S.veh!=null:s===3?!!S.date:true;
 function phoneOk(){return /^(\+?63|0)9\d{9}$/.test(S.phone.replace(/[\s-]/g,''))}
 function stepValid(s){if(s===4)return S.name.trim().length>1&&phoneOk()&&S.addr.trim().length>3&&!!S.road;return valid(s)}
 function render(){
@@ -514,7 +519,8 @@ $('#locs').onclick=e=>{
  $('#farmsg').innerHTML='';
  const i=+b.dataset.i;if(S.loc!==i){S.pi=null;S.date=null}S.loc=i;render();setTimeout(()=>to(2),160);
 };
-$('#pks').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;const i=+b.dataset.i;if(S.pi!==i){S.pi=i;if(S.date&&spanBad(S.date))S.date=null}render();setTimeout(()=>to(3),160)};
+$('#pks').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;const i=+b.dataset.i;if(S.pi!==i){S.pi=i;if(S.date&&spanBad(S.date))S.date=null}if(S.veh==null){needCar=true;render();$('#carq').scrollIntoView({behavior:'smooth',block:'center'});return}render();setTimeout(()=>to(3),160)};
+$('#car').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;S.veh=b.dataset.v==='ours';const w=needCar;needCar=false;render();if(w&&S.pi!=null)setTimeout(()=>to(3),160)};
 $('#pm').onclick=()=>{view.setMonth(view.getMonth()-1);rCal()};
 $('#nm').onclick=()=>{view.setMonth(view.getMonth()+1);rCal()};
 $('#cal').onclick=e=>{const b=e.target.closest('.d');if(!b||b.disabled)return;S.date=b.dataset.k;rCal();render()};
@@ -522,7 +528,6 @@ $('#cal').onclick=e=>{const b=e.target.closest('.d');if(!b||b.disabled)return;S.
  el.onblur=()=>{const okv=id==='phone'?phoneOk()||!S.phone:id==='name'?S.name.trim().length>1||!S.name:S.addr.trim().length>3||!S.addr;$('#f-'+id).classList.toggle('bad',!okv)};
  el.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const o={name:'phone',phone:'addr',addr:null}[id];o?$('#'+o).focus():el.blur()}}});
 $('#road').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;S.road=b.dataset.v;rDetails();render()};
-$('#veh').onclick=()=>{S.veh=!S.veh;rDetails();render()};
 $('#sum1').onclick=e=>{const b=e.target.closest('.ed');if(b)to(+b.dataset.go)};
 
 let sending=false;
