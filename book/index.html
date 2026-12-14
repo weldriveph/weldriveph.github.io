@@ -220,7 +220,7 @@ const BASE=[
  {name:'Full-day lesson',st:'08:00',et:'16:00',days:1,tag:'Refresher',price:7500},
  {name:'2-day course',st:'08:00',et:'12:00',days:2,tag:'Best for refreshers',price:8500},
  {name:'3-day course',st:'08:00',et:'12:00',days:3,tag:'Best for beginners',price:12500}];
-const townPk=(a,b)=>[{name:'1-day lesson',st:'08:00',et:'15:00',days:1,tag:'Refresher',price:a},{name:'2-day course',st:'08:00',et:'15:00',days:2,tag:'Best for beginners',price:b}];
+const townPk=(a,b,h)=>[...(h?[{name:'Half-day lesson',st:'08:00',et:'12:00',days:1,tag:'Refresher',price:h}]:[]),{name:'1-day lesson',st:'08:00',et:'15:00',days:1,tag:'Refresher',price:a},{name:'2-day course',st:'08:00',et:'15:00',days:2,tag:'Best for beginners',price:b}];
 // [group, location, kind, 1-day, 2-day, deposit]  kind: base = Batangas City rates, std = Batangas City rates without 2/3-hour, town = fixed town rates
 const R=[
 ['Batangas City','SM City Batangas area (Pallocan Kanluran)','base',0,0,500],
@@ -315,7 +315,7 @@ const R=[
 ['Batangas','Cuenca','std',0,0,500],
 ['Batangas','Ibaan','std',0,0,500],
 ['Batangas','Laurel','town',8800,17100,500],
-['Batangas','Lemery','town',7800,15100,500],
+['Batangas','Lemery','town',7800,15100,500,5800],
 ['Batangas','Lian','town',8800,17100,500],
 ['Batangas','Lipa City','std',0,0,500],
 ['Batangas','Lobo','town',7800,15100,500],
@@ -407,7 +407,7 @@ try{const d=JSON.parse(localStorage.getItem('wd_draft')||'null');if(d){S.name=d.
 const saveDraft=()=>{try{localStorage.setItem('wd_draft',JSON.stringify({name:S.name,phone:S.phone,addr:S.addr}))}catch(e){}};
 
 const area=()=>S.loc==null?null:R[S.loc];
-const pkgs=()=>{const r=area();if(!r)return[];return r[2]==='town'?townPk(r[3],r[4]):r[2]==='std'?BASE.filter(p=>hrs(p)>=4):BASE};
+const pkgs=()=>{const r=area();if(!r)return[];return r[2]==='town'?townPk(r[3],r[4],r[6]):r[2]==='std'?BASE.filter(p=>hrs(p)>=4):BASE};
 const pk=()=>S.pi==null?null:pkgs()[S.pi];
 const vehRate=()=>{const r=area(),p=pk();return r&&r[2]==='base'&&p&&hrs(p)<=4?VEH_HALF:VEH};
 const bad=k=>k<=today||bk.has(k)||CFG.closed.includes(new Date(k+'T00:00').getDay());
@@ -434,7 +434,7 @@ function rLocs(){
  if(!q&&!showAll)list=hit.filter(({r})=>/SM City|Poblacion|^Lipa|Bauan$|Tanauan|Sto\. Tomas|Calamba|Tagaytay|Lucena|Alangilan|Kumintang Ibaba|Balagtas/.test(r[1])).slice(0,cap);
  let h='',g='';
  list.forEach(({r,i})=>{if(r[0]!==g){g=r[0];h+=`<div class="grp">${esc(g)}</div>`}
-  const from=r[2]==='town'?'from '+money(r[3]):r[2]==='std'?'from '+money(4500):'from '+money(BASE[0].price);
+  const from=r[2]==='town'?'from '+money(r[6]||r[3]):r[2]==='std'?'from '+money(4500):'from '+money(BASE[0].price);
   h+=`<button class="row${S.loc===i?' on':''}" data-i="${i}"><span>${esc(r[1])}</span><small>${from}</small></button>`});
  if(!list.length)h=`<div class="empty">No match for “${esc(q)}”.</div>`;
  if(!q&&!showAll)h+=`<button class="more" id="showall">Show all ${R.length} locations</button>`;
